@@ -29,7 +29,7 @@ An AI-powered tool that parses D&D module PDFs into a graph database, representi
 
 | Component | Technology |
 |-----------|------------|
-| Orchestration | .NET Aspire 9.1 |
+| Orchestration | Aspire 13.1 |
 | Frontend | Nuxt 4, Vue 3, TailwindCSS, D3.js |
 | Backend | Python 3.11+, FastAPI |
 | Graph Database | Neo4j 5.x |
