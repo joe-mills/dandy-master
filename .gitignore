@@ -57,3 +57,16 @@ Thumbs.db
 
 # Docker
 docker-compose.override.yml
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+*.nupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/

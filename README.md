@@ -29,21 +29,74 @@ An AI-powered tool that parses D&D module PDFs into a graph database, representi
 
 | Component | Technology |
 |-----------|------------|
+| Orchestration | .NET Aspire 9.1 |
 | Frontend | Nuxt 4, Vue 3, TailwindCSS, D3.js |
 | Backend | Python 3.11+, FastAPI |
 | Graph Database | Neo4j 5.x |
 | PDF Processing | PyMuPDF (fitz) |
-| AI/LLM | Anthropic Claude API |
+| AI/LLM | Ollama (local) or Claude API |
 | Task Queue | Celery + Redis |
 | Relational DB | PostgreSQL |
 
-## Quick Start
+## Quick Start with Aspire (Recommended)
+
+The easiest way to run the entire stack is with .NET Aspire, which orchestrates all services with a single command.
 
 ### Prerequisites
 
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop)
+- [Ollama](https://ollama.ai) (for local LLM)
+- Node.js 20+
 - Python 3.11+
-- Docker and Docker Compose
-- Anthropic API key
+
+### 1. Install Ollama and pull a model
+
+```bash
+# macOS
+brew install ollama
+
+# Pull the LLM model
+ollama pull llama3.1
+```
+
+### 2. Run with Aspire
+
+```bash
+# Clone the repo
+git clone <repository-url>
+cd dandy-master
+
+# Install Python dependencies
+pip install -e .
+
+# Install frontend dependencies
+cd frontend && npm install && cd ..
+
+# Run everything with Aspire
+dotnet run --project aspire/Dandy.AppHost
+```
+
+This starts:
+- **Aspire Dashboard**: http://localhost:15888
+- **Frontend**: http://localhost:3000
+- **Backend API**: http://localhost:8000
+- **Neo4j Browser**: http://localhost:7474
+- **Ollama**: http://localhost:11434
+
+### Aspire Dashboard
+
+The Aspire dashboard provides:
+- Real-time logs from all services
+- Health monitoring
+- Environment variable inspection
+- Distributed tracing
+
+---
+
+## Manual Setup (Alternative)
+
+If you prefer not to use Aspire, you can run services manually.
 
 ### 1. Clone and Setup
 
@@ -65,8 +118,9 @@ pip install -e ".[dev]"
 # Copy example environment file
 cp .env.example .env
 
-# Edit .env and add your Anthropic API key
-# ANTHROPIC_API_KEY=your-api-key-here
+# Edit .env to configure LLM provider:
+# LLM_PROVIDER=ollama (default, free)
+# LLM_PROVIDER=claude (requires API key)
 ```
 
 ### 3. Start Services
