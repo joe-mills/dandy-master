@@ -29,6 +29,7 @@ An AI-powered tool that parses D&D module PDFs into a graph database, representi
 
 | Component | Technology |
 |-----------|------------|
+| Frontend | Nuxt 4, Vue 3, TailwindCSS, D3.js |
 | Backend | Python 3.11+, FastAPI |
 | Graph Database | Neo4j 5.x |
 | PDF Processing | PyMuPDF (fitz) |
@@ -78,7 +79,7 @@ docker-compose up -d
 docker-compose ps
 ```
 
-### 4. Run the Application
+### 4. Run the Backend
 
 ```bash
 # Start the FastAPI server
@@ -87,6 +88,39 @@ uvicorn app.main:app --reload
 # API will be available at http://localhost:8000
 # Swagger docs at http://localhost:8000/docs
 ```
+
+### 5. Run the Frontend
+
+```bash
+cd frontend
+
+# Install dependencies
+npm install
+
+# Start dev server
+npm run dev
+
+# Frontend will be available at http://localhost:3000
+```
+
+## Frontend
+
+The Nuxt 4 frontend provides:
+
+- **Campaign Management**: Create and manage D&D campaigns
+- **Module Upload**: Upload PDF modules and track parsing progress
+- **Graph Visualization**: Interactive D3.js dungeon map with:
+  - Drag and zoom controls
+  - Color-coded nodes (monsters, treasure, traps)
+  - Click to view location details
+- **Location Details**: View full location info including read-aloud text
+
+### Screenshots
+
+The UI features a dark fantasy theme with:
+- Interactive node graph of dungeon locations
+- Side panel showing location details
+- List view alternative for all locations
 
 ## API Usage
 
