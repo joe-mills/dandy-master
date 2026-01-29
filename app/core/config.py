@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -31,9 +32,17 @@ class Settings(BaseSettings):
     # Redis (for Celery task queue)
     redis_url: str = "redis://localhost:6379/0"
 
-    # Anthropic Claude API
+    # LLM Provider Selection
+    # Options: "claude" (Anthropic API), "ollama" (local)
+    llm_provider: Literal["claude", "ollama"] = "ollama"
+
+    # Anthropic Claude API (used when llm_provider = "claude")
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-sonnet-4-20250514"
+
+    # Ollama Local LLM (used when llm_provider = "ollama")
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "llama3.1"
 
     # File Storage
     upload_dir: Path = Path("./uploads")

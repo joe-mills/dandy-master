@@ -1,25 +1,20 @@
-"""AI-powered location extraction service using Claude."""
+"""AI-powered location extraction service using configurable LLM providers."""
 
 import json
 import logging
 import time
 from uuid import UUID, uuid4
 
-import anthropic
-from tenacity import retry, stop_after_attempt, wait_exponential
-
-from app.core.config import get_settings
+from app.llm import BaseLLMProvider, get_llm_provider
 from app.models.schemas import (
     Connection,
     ConnectionType,
     Location,
-    LocationCreate,
     ModuleParseResult,
 )
 from app.services.pdf_parser import ParsedPDF
 
 logger = logging.getLogger(__name__)
-settings = get_settings()
 
 EXTRACTION_SYSTEM_PROMPT = """You are an expert D&D module parser. Your task is to extract locations
 and their connections from D&D module text.
@@ -83,18 +78,26 @@ Important:
 class LocationExtractorService:
     """Service for extracting locations and connections from module text using AI."""
 
-    def __init__(self) -> None:
-        """Initialize the location extractor with Anthropic client."""
-        self.client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
-        self.model = settings.anthropic_model
-
-    @retry(
-        stop=stop_after_attempt(3),
-        wait=wait_exponential(multiplier=1, min=2, max=10),
-    )
-    def _call_claude(self, text: str, chunk_info: str = "") -> dict:
+    def __init__(self, llm_provider: BaseLLMProvider | None = None) -> None:
         """
-        Call Claude API to extract locations from text.
+        Initialize the location extractor.
+
+        Args:
+            llm_provider: Optional LLM provider instance. If not provided,
+                         will use the default configured provider.
+        """
+        self._llm_provider = llm_provider
+
+    @property
+    def llm(self) -> BaseLLMProvider:
+        """Lazy-load the LLM provider."""
+        if self._llm_provider is None:
+            self._llm_provider = get_llm_provider()
+        return self._llm_provider
+
+    def _call_llm(self, text: str, chunk_info: str = "") -> dict:
+        """
+        Call the LLM provider to extract locations from text.
 
         Args:
             text: The module text to parse
@@ -111,20 +114,16 @@ MODULE TEXT:
 
 Remember to return ONLY valid JSON with "locations" and "connections" arrays."""
 
-        logger.info(f"Calling Claude API for extraction{chunk_info}")
+        logger.info(f"Calling {self.llm.get_model_name()} for extraction{chunk_info}")
 
-        response = self.client.messages.create(
-            model=self.model,
+        response = self.llm.complete(
+            prompt=user_prompt,
+            system_prompt=EXTRACTION_SYSTEM_PROMPT,
             max_tokens=8192,
-            system=EXTRACTION_SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": user_prompt}],
         )
 
-        # Extract text content from response
-        response_text = response.content[0].text
-
         # Parse JSON from response (handle potential markdown code blocks)
-        json_text = response_text
+        json_text = response.content
         if "```json" in json_text:
             json_text = json_text.split("```json")[1].split("```")[0]
         elif "```" in json_text:
@@ -133,8 +132,8 @@ Remember to return ONLY valid JSON with "locations" and "connections" arrays."""
         try:
             return json.loads(json_text.strip())
         except json.JSONDecodeError as e:
-            logger.error(f"Failed to parse Claude response as JSON: {e}")
-            logger.debug(f"Response text: {response_text}")
+            logger.error(f"Failed to parse LLM response as JSON: {e}")
+            logger.debug(f"Response text: {response.content}")
             return {"locations": [], "connections": []}
 
     def _chunk_text(self, text: str, max_chars: int = 30000) -> list[str]:
@@ -189,7 +188,7 @@ Remember to return ONLY valid JSON with "locations" and "connections" arrays."""
         full_text = parsed_pdf.full_text
         chunks = self._chunk_text(full_text)
 
-        logger.info(f"Processing {len(chunks)} chunks from PDF")
+        logger.info(f"Processing {len(chunks)} chunks from PDF using {self.llm.get_model_name()}")
 
         all_raw_locations: list[dict] = []
         all_raw_connections: list[dict] = []
@@ -197,7 +196,7 @@ Remember to return ONLY valid JSON with "locations" and "connections" arrays."""
         for i, chunk in enumerate(chunks):
             chunk_info = f" (chunk {i + 1}/{len(chunks)})" if len(chunks) > 1 else ""
             try:
-                result = self._call_claude(chunk, chunk_info)
+                result = self._call_llm(chunk, chunk_info)
                 all_raw_locations.extend(result.get("locations", []))
                 all_raw_connections.extend(result.get("connections", []))
             except Exception as e:
